@@ -1,0 +1,435 @@
+{
+  "issues": [
+    {
+      "id": "too_salty",
+      "title": "Too Salty",
+      "summary": "Reduce salt concentration or rebalance perception with unsalted volume, fat, starch, or acid.",
+      "aliases": ["salty", "oversalted", "too much salt", "salt bomb"],
+      "diagnostic_questions": [
+        "Is the dish mostly liquid, mostly solid, or a sauce?",
+        "Can you increase the batch size without ruining the dish?"
+      ],
+      "fixes": [
+        {
+          "id": "dilute_liquid",
+          "label": "Dilute liquid dishes",
+          "best_for": ["soup", "broth", "stew", "braise", "sauce"],
+          "action": "Add unsalted stock, water, tomato, dairy, or coconut milk a little at a time, then rebuild aroma, acid, and fat.",
+          "why": "Salt is a concentration problem. More unsalted volume lowers the salt level per spoonful."
+        },
+        {
+          "id": "bulk_solid",
+          "label": "Add unsalted bulk",
+          "best_for": ["rice", "grain", "beans", "vegetables", "pasta", "stir fry"],
+          "action": "Fold in unsalted starch, vegetables, beans, grains, or protein, then retaste before adding anything else.",
+          "why": "Bland bulk spreads the same salt across more food and gives your palate more non-salty bites."
+        },
+        {
+          "id": "soften_perception",
+          "label": "Soften salt perception",
+          "best_for": ["finished", "plated", "dip", "dressing"],
+          "action": "Add a small amount of fat or acid only after dilution is impossible.",
+          "why": "Fat can round sharpness and acid can redirect attention, but neither removes salt."
+        }
+      ],
+      "avoid": [
+        "Do not rely on a potato to magically absorb only salt.",
+        "Do not add sugar first unless the dish is also harsh or bitter."
+      ],
+      "theory": "Salt is easiest to fix by changing concentration. Perception tricks help, but dilution or unsalted bulk is the reliable move.",
+      "quiz": {
+        "question": "If a broth is too salty, what is the most reliable first fix?",
+        "expected_concepts": ["dilution", "unsalted stock", "unsalted water", "increase volume"],
+        "answer": "Dilute it with unsalted liquid, then rebuild the rest of the seasoning."
+      }
+    },
+    {
+      "id": "too_spicy",
+      "title": "Too Spicy",
+      "summary": "Lower capsaicin intensity with fat, dairy, coconut milk, sugar, starch, and added volume.",
+      "aliases": ["spicy", "too hot", "too much chile", "too much chili", "burning"],
+      "diagnostic_questions": [
+        "Is the dish dairy-compatible, coconut-based, tomato-based, or broth-based?",
+        "Is the heat from fresh chiles, dried spices, or hot sauce?"
+      ],
+      "fixes": [
+        {
+          "id": "coconut_fat",
+          "label": "Use coconut milk for coconut-based dishes",
+          "best_for": ["coconut", "curry", "thai", "stew"],
+          "action": "Add coconut milk gradually, simmer briefly, then rebalance salt and acid.",
+          "why": "Capsaicin is fat-soluble, and coconut milk adds fat plus volume without fighting curry flavors."
+        },
+        {
+          "id": "dairy_fat",
+          "label": "Use dairy when it fits",
+          "best_for": ["cream", "dairy", "yogurt", "chili", "sauce"],
+          "action": "Stir in yogurt, cream, sour cream, butter, or cheese off heat or over gentle heat.",
+          "why": "Fat disperses capsaicin and dairy proteins can soften the burn."
+        },
+        {
+          "id": "starch_volume",
+          "label": "Add starch and volume",
+          "best_for": ["rice", "noodle", "beans", "broth", "soup"],
+          "action": "Serve with rice, noodles, beans, potatoes, bread, or extra unsalted ingredients.",
+          "why": "Starch and volume reduce the amount of chile compounds in each bite."
+        }
+      ],
+      "avoid": [
+        "Do not add plain water first unless the dish is also too thick.",
+        "Do not keep reducing the dish; reduction concentrates heat."
+      ],
+      "theory": "Spice heat is not just flavor intensity. Capsaicin binds well with fat, so fat plus added volume is usually better than water.",
+      "quiz": {
+        "question": "Why does coconut milk help a too-spicy curry more than plain water?",
+        "expected_concepts": ["fat", "capsaicin", "volume"],
+        "answer": "It adds fat that disperses capsaicin and volume that lowers the heat per bite."
+      }
+    },
+    {
+      "id": "bland_or_flat",
+      "title": "Bland or Flat",
+      "summary": "Identify whether the dish needs salt, acid, fat, aroma, umami, or reduction.",
+      "aliases": ["bland", "flat", "boring", "dull", "missing something", "tastes empty"],
+      "diagnostic_questions": [
+        "Does it taste under-salted, dull, thin, or one-dimensional?",
+        "Is it already rich, acidic, or reduced?"
+      ],
+      "fixes": [
+        {
+          "id": "salt_then_acid",
+          "label": "Check salt, then acid",
+          "best_for": ["soup", "sauce", "vegetables", "pasta", "beans"],
+          "action": "Add a small pinch of salt. If it is salty enough but still dull, add lemon, vinegar, wine, tomato, or pickle brine drop by drop.",
+          "why": "Salt increases flavor intensity, while acid adds contrast and makes aromas feel brighter."
+        },
+        {
+          "id": "add_umami",
+          "label": "Add umami depth",
+          "best_for": ["stew", "tomato", "beans", "vegetarian", "sauce"],
+          "action": "Add a small amount of miso, soy sauce, parmesan, anchovy, fish sauce, tomato paste, mushroom powder, or Worcestershire.",
+          "why": "Glutamates and nucleotides deepen savory flavor without simply making the dish saltier."
+        },
+        {
+          "id": "bloom_aromatics",
+          "label": "Wake up aromatics",
+          "best_for": ["spices", "curry", "chili", "stew"],
+          "action": "Bloom fresh spices, garlic, chile, or herbs in a little fat, then stir that into the dish.",
+          "why": "Many aroma compounds dissolve in fat and smell stronger when warmed."
+        }
+      ],
+      "avoid": [
+        "Do not add every fixer at once.",
+        "Do not add sugar just because a dish tastes flat."
+      ],
+      "theory": "Flat food is often missing contrast, aroma, or concentration, not just more seasoning.",
+      "quiz": {
+        "question": "If tomato sauce is salty enough but still dull, what should you test next?",
+        "expected_concepts": ["acid", "lemon", "vinegar", "brightness"],
+        "answer": "Try a small amount of acid to add brightness."
+      }
+    },
+    {
+      "id": "too_acidic",
+      "title": "Too Acidic",
+      "summary": "Round sharp acidity with fat, sweetness, dilution, starch, or gentle reduction.",
+      "aliases": ["acidic", "sour", "too sour", "too much vinegar", "too much lemon", "sharp"],
+      "diagnostic_questions": [
+        "Is the acidity from citrus, vinegar, wine, tomato, or fermentation?",
+        "Is the dish thin and sharp or rich but sour?"
+      ],
+      "fixes": [
+        {
+          "id": "fat_sweet",
+          "label": "Round with fat or sweetness",
+          "best_for": ["sauce", "tomato", "dressing", "soup"],
+          "action": "Add fat first if it fits, then a very small amount of sugar, honey, carrot, onion, or dairy.",
+          "why": "Fat softens sharp edges and sweetness balances acid perception."
+        },
+        {
+          "id": "dilute_acid",
+          "label": "Dilute the acid",
+          "best_for": ["soup", "broth", "stew", "braise"],
+          "action": "Add unsalted, non-acidic volume such as stock, water, beans, vegetables, or grains.",
+          "why": "Dilution lowers acid concentration and gives other flavors room to show."
+        },
+        {
+          "id": "baking_soda",
+          "label": "Use baking soda only as a last resort",
+          "best_for": ["tomato", "sauce"],
+          "action": "For tomato sauce only, stir in a tiny pinch of baking soda, wait for foaming to stop, then retaste.",
+          "why": "Baking soda neutralizes acid, but too much creates a soapy flavor."
+        }
+      ],
+      "avoid": [
+        "Do not dump in baking soda by the spoonful.",
+        "Do not add salt as the main fix for sourness."
+      ],
+      "theory": "Acid balance is about perception and concentration. Fat, sugar, and volume change how sharp the acid feels.",
+      "quiz": {
+        "question": "Why is baking soda risky as an acid fix?",
+        "expected_concepts": ["neutralizes acid", "soapy", "too much"],
+        "answer": "It neutralizes acid quickly, but too much makes food taste soapy."
+      }
+    },
+    {
+      "id": "too_sweet",
+      "title": "Too Sweet",
+      "summary": "Counter excess sweetness with acid, bitterness, salt, heat, or dilution.",
+      "aliases": ["sweet", "too much sugar", "sugary", "cloying"],
+      "diagnostic_questions": [
+        "Is this a savory dish, dessert, sauce, or drink?",
+        "Is it also too thick or too salty?"
+      ],
+      "fixes": [
+        {
+          "id": "acid_salt",
+          "label": "Use acid and salt",
+          "best_for": ["savory", "sauce", "glaze", "drink"],
+          "action": "Add acid in tiny increments, then a small pinch of salt if the dish can take it.",
+          "why": "Acid cuts cloying sweetness, and salt can make sweetness feel more integrated."
+        },
+        {
+          "id": "bitter_heat",
+          "label": "Add bitter or heat",
+          "best_for": ["sauce", "dessert", "chocolate", "fruit"],
+          "action": "Add unsweetened cocoa, coffee, bitter greens, citrus zest, chile, or black pepper only if it fits the dish.",
+          "why": "Bitter and heat create contrast so sweetness stops dominating."
+        },
+        {
+          "id": "dilute_sweet",
+          "label": "Dilute with unsweetened volume",
+          "best_for": ["drink", "soup", "sauce", "dessert"],
+          "action": "Add unsweetened base ingredients or increase the batch size.",
+          "why": "Dilution lowers sugar concentration, which is the most reliable fix."
+        }
+      ],
+      "avoid": [
+        "Do not chase sweetness with lots of salt.",
+        "Do not add more spice without tasting; heat can make sweetness feel sticky."
+      ],
+      "theory": "Sweetness is balanced by contrast. Acid is usually the cleanest first test.",
+      "quiz": {
+        "question": "What is the cleanest first test for a savory sauce that is too sweet?",
+        "expected_concepts": ["acid", "vinegar", "lemon", "lime"],
+        "answer": "Add a tiny amount of acid and retaste."
+      }
+    },
+    {
+      "id": "too_watery",
+      "title": "Too Watery",
+      "summary": "Fix excess water with reduction, starch, emulsification, draining, or added body.",
+      "aliases": ["watery", "thin", "soupy", "too loose", "runny"],
+      "diagnostic_questions": [
+        "Can the dish simmer longer without overcooking?",
+        "Is the problem free water, weak flavor, or lack of body?"
+      ],
+      "fixes": [
+        {
+          "id": "reduce",
+          "label": "Reduce when time allows",
+          "best_for": ["sauce", "soup", "stew", "braise"],
+          "action": "Simmer uncovered and stir occasionally until the flavor and texture concentrate.",
+          "why": "Evaporation removes water while leaving dissolved flavor behind."
+        },
+        {
+          "id": "starch_thicken",
+          "label": "Use starch for quick body",
+          "best_for": ["gravy", "sauce", "stir fry", "soup"],
+          "action": "Use a cornstarch slurry, roux, beurre manie, mashed beans, potatoes, or pasta water depending on the dish.",
+          "why": "Starch granules swell and trap water, making the liquid feel thicker."
+        },
+        {
+          "id": "drain_or_mount",
+          "label": "Drain or emulsify",
+          "best_for": ["vegetables", "pasta", "pan sauce"],
+          "action": "Drain excess liquid from solids, or mount a pan sauce with butter over low heat.",
+          "why": "Sometimes the dish does not need thickener; it needs less free water or a better emulsion."
+        }
+      ],
+      "avoid": [
+        "Do not add dry flour directly to hot liquid.",
+        "Do not reduce delicate seafood or vegetables until they overcook."
+      ],
+      "theory": "Watery food can mean too much water, not enough dissolved solids, or poor emulsification.",
+      "quiz": {
+        "question": "Why does reducing a sauce make it taste stronger?",
+        "expected_concepts": ["evaporation", "concentration", "water leaves"],
+        "answer": "Water evaporates while most flavor compounds stay behind."
+      }
+    },
+    {
+      "id": "too_dry",
+      "title": "Too Dry",
+      "summary": "Add moisture, fat, sauce, or steam, but avoid overcooking the dish further.",
+      "aliases": ["dry", "too dry", "tough", "chalky", "dried out"],
+      "diagnostic_questions": [
+        "Is the dry part meat, grains, baked goods, or vegetables?",
+        "Is it dry from overcooking or from not enough sauce?"
+      ],
+      "fixes": [
+        {
+          "id": "sauce_rest",
+          "label": "Add sauce and rest",
+          "best_for": ["meat", "chicken", "pork", "fish"],
+          "action": "Slice the protein and serve it with sauce, jus, broth, salsa, compound butter, yogurt sauce, or vinaigrette.",
+          "why": "You cannot uncook protein, but slicing and sauce improve perceived juiciness."
+        },
+        {
+          "id": "steam_starch",
+          "label": "Steam starches gently",
+          "best_for": ["rice", "grain", "pasta", "beans"],
+          "action": "Add a splash of water or stock, cover, and warm gently until the starch rehydrates.",
+          "why": "Starches can absorb some water again if heated gently with moisture."
+        },
+        {
+          "id": "fat_finish",
+          "label": "Finish with fat",
+          "best_for": ["vegetables", "grains", "leftovers"],
+          "action": "Add olive oil, butter, cream, sauce, or dressing off heat.",
+          "why": "Fat adds lubrication and carries aroma, making dry food feel richer."
+        }
+      ],
+      "avoid": [
+        "Do not keep cooking over high heat.",
+        "Do not hide dryness with salt; it often makes it feel worse."
+      ],
+      "theory": "Dryness is texture as much as moisture. Sauce, fat, slicing, and gentle reheating change perception.",
+      "quiz": {
+        "question": "Can you reverse overcooked chicken back to juicy?",
+        "expected_concepts": ["no", "sauce", "slice", "perceived juiciness"],
+        "answer": "No, but slicing it and adding sauce can improve perceived juiciness."
+      }
+    },
+    {
+      "id": "bitter",
+      "title": "Bitter",
+      "summary": "Balance bitterness with salt, fat, sweetness, acid control, or dilution.",
+      "aliases": ["bitter", "harsh", "acrid", "metallic"],
+      "diagnostic_questions": [
+        "Is the bitterness from burnt food, greens, citrus pith, spices, coffee, or alcohol?",
+        "Does it taste bitter, burnt, or metallic?"
+      ],
+      "fixes": [
+        {
+          "id": "salt_fat_sweet",
+          "label": "Balance edible bitterness",
+          "best_for": ["greens", "coffee", "chocolate", "sauce"],
+          "action": "Add a small amount of salt, fat, and sweetness in that order, tasting after each addition.",
+          "why": "Salt suppresses bitterness, fat rounds harsh edges, and sweetness adds contrast."
+        },
+        {
+          "id": "dilute_bitter",
+          "label": "Dilute or strain",
+          "best_for": ["tea", "stock", "sauce", "broth"],
+          "action": "Dilute, strain out bitter solids, or split the batch and rebuild with fresh base.",
+          "why": "Some bitter compounds keep extracting over time, so removing the source matters."
+        },
+        {
+          "id": "separate_burnt",
+          "label": "Separate burnt bitterness",
+          "best_for": ["burnt", "scorched"],
+          "action": "Move the unburnt portion to a clean pan without scraping the bottom.",
+          "why": "Burnt solids are intensely bitter and will contaminate the rest if scraped in."
+        }
+      ],
+      "avoid": [
+        "Do not scrape a scorched pan into the dish.",
+        "Do not add lots of acid to bitter food without testing; it can make bitterness sharper."
+      ],
+      "theory": "Bitterness is strongly affected by salt and fat, but burnt bitterness must be physically separated.",
+      "quiz": {
+        "question": "What should you avoid when a sauce scorches on the bottom?",
+        "expected_concepts": ["do not scrape", "clean pan", "separate"],
+        "answer": "Do not scrape the bottom; move the good sauce to a clean pan."
+      }
+    },
+    {
+      "id": "broken_emulsion",
+      "title": "Broken Sauce or Emulsion",
+      "summary": "Rebuild the emulsion slowly with temperature control, water, and gradual whisking.",
+      "aliases": ["broken sauce", "split sauce", "sauce split", "curdled", "emulsion broke", "separated"],
+      "diagnostic_questions": [
+        "Is it butter-based, egg-based, dairy-based, or vinaigrette?",
+        "Did it break from heat, too much fat at once, or sitting too long?"
+      ],
+      "fixes": [
+        {
+          "id": "water_whisk",
+          "label": "Start with water and whisk",
+          "best_for": ["butter", "pan sauce", "vinaigrette"],
+          "action": "Put a teaspoon of warm water in a clean bowl or pan, then whisk the broken sauce into it slowly.",
+          "why": "A small water phase gives fat droplets somewhere to disperse again."
+        },
+        {
+          "id": "egg_dairy_gentle",
+          "label": "Lower heat for egg or dairy",
+          "best_for": ["egg", "hollandaise", "dairy", "cream"],
+          "action": "Take it off heat, whisk in a splash of cool liquid, then rewarm gently if needed.",
+          "why": "Egg and dairy proteins tighten under high heat, so cooling slows curdling."
+        },
+        {
+          "id": "mustard_anchor",
+          "label": "Use an emulsifier",
+          "best_for": ["dressing", "vinaigrette", "mayo"],
+          "action": "Whisk a little mustard, egg yolk, honey, or mayonnaise in a clean bowl, then slowly add the broken sauce.",
+          "why": "Emulsifiers help fat droplets stay suspended in water."
+        }
+      ],
+      "avoid": [
+        "Do not keep boiling a broken sauce.",
+        "Do not add all the broken sauce back at once."
+      ],
+      "theory": "An emulsion is fat dispersed in water. To repair it, restart with a small stable water phase and add fat slowly.",
+      "quiz": {
+        "question": "Why does a teaspoon of water help repair a broken butter sauce?",
+        "expected_concepts": ["water phase", "fat droplets", "disperse"],
+        "answer": "It creates a water phase so fat droplets can disperse again."
+      }
+    },
+    {
+      "id": "burnt_flavor",
+      "title": "Burnt Flavor",
+      "summary": "Separate unburnt food from burnt solids quickly, then rebuild aroma and balance.",
+      "aliases": ["burnt", "scorched", "burned", "smoky in a bad way", "charred too much"],
+      "diagnostic_questions": [
+        "Is only the pan bottom burnt, or are the main ingredients burnt too?",
+        "Is the flavor lightly smoky or acrid and ashy?"
+      ],
+      "fixes": [
+        {
+          "id": "transfer_clean",
+          "label": "Transfer without scraping",
+          "best_for": ["stew", "sauce", "soup", "rice"],
+          "action": "Immediately move the unburnt portion to a clean pot without scraping the bottom, then taste before seasoning.",
+          "why": "Burnt particles are concentrated on the bottom and spread bitterness if scraped in."
+        },
+        {
+          "id": "mask_light_smoke",
+          "label": "Balance light smoke",
+          "best_for": ["chili", "stew", "beans", "tomato"],
+          "action": "If the burn is mild, add acid, fat, fresh herbs, or dairy-compatible garnish.",
+          "why": "Fresh and creamy elements can distract from mild smoke, but they cannot fix ashy bitterness."
+        },
+        {
+          "id": "discard_ashy",
+          "label": "Discard when ashy",
+          "best_for": ["ashy", "blackened", "acrid"],
+          "action": "If the whole dish tastes ashy, discard it or salvage only clearly unburnt components.",
+          "why": "Acrid burnt flavor usually cannot be removed once it permeates the dish."
+        }
+      ],
+      "avoid": [
+        "Do not scrape the pot.",
+        "Do not add strong spices before separating the burnt source."
+      ],
+      "theory": "Burnt flavors come from physical particles and harsh compounds. Separation matters more than seasoning.",
+      "quiz": {
+        "question": "What is the first move when soup scorches on the bottom?",
+        "expected_concepts": ["transfer", "clean pot", "do not scrape"],
+        "answer": "Transfer the unburnt soup to a clean pot without scraping the bottom."
+      }
+    }
+  ]
+}
+
