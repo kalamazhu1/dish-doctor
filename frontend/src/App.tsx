@@ -1,78 +1,94 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { ChefHat, Mic, MicOff, PhoneCall, PhoneOff, Signal } from 'lucide-react';
 import {
-  AlertTriangle,
-  Droplets,
-  Flame,
-  Mic,
-  MicOff,
-  PhoneCall,
-  PhoneOff,
-  RefreshCcw,
-  Soup,
-  Sparkles,
-  Stethoscope,
-  Waves,
-} from 'lucide-react';
-import { ConnectionState, Room, RoomEvent, Track } from 'livekit-client';
-import {
-  createSession,
-  diagnose,
-  diagnoseSession,
-  endSession,
-  fetchRules,
-  fetchSessions,
-  recordMessage,
-} from './api';
-import type { CreateSessionResponse, Diagnosis, RuleSummary, SessionSummary, TranscriptLine } from './types';
+  ConnectionState,
+  createLocalAudioTrack,
+  LocalAudioTrack,
+  Room,
+  RoomEvent,
+  Track,
+} from 'livekit-client';
+import { createSession, endSession } from './api';
+import type { CreateSessionResponse } from './types';
 
-const QUICK_ISSUES = [
-  { id: 'too_salty', label: 'Too salty', icon: Droplets },
-  { id: 'too_spicy', label: 'Too spicy', icon: Flame },
-  { id: 'bland_or_flat', label: 'Bland', icon: Sparkles },
-  { id: 'broken_emulsion', label: 'Sauce split', icon: Waves },
-  { id: 'too_watery', label: 'Too watery', icon: Soup },
-  { id: 'burnt_flavor', label: 'Burnt', icon: AlertTriangle },
-];
+const DRILL = {
+  title: 'Flavor Balance Drill',
+  question:
+    'Your tomato sauce is salty enough, but it tastes flat and dull. What would you try first, and why?',
+  expected: 'A small amount of acid, such as lemon juice or vinegar, because acid adds brightness.',
+};
+
+type MeterState = {
+  context: AudioContext;
+  frame: number;
+};
 
 function App() {
-  const [rules, setRules] = useState<RuleSummary[]>([]);
-  const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [session, setSession] = useState<CreateSessionResponse | null>(null);
   const [connectionState, setConnectionState] = useState<ConnectionState>(ConnectionState.Disconnected);
   const [micEnabled, setMicEnabled] = useState(false);
-  const [cookName, setCookName] = useState('Home Cook');
-  const [dishStyle, setDishStyle] = useState('coconut curry');
-  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null);
-  const [transcript, setTranscript] = useState<TranscriptLine[]>([]);
+  const [micLevel, setMicLevel] = useState(0);
+  const [agentJoined, setAgentJoined] = useState(false);
   const [status, setStatus] = useState('Ready');
   const [error, setError] = useState('');
 
   const roomRef = useRef<Room | null>(null);
   const audioRef = useRef<HTMLDivElement | null>(null);
-  const seenSegments = useRef<Set<string>>(new Set());
+  const localAudioTrackRef = useRef<LocalAudioTrack | null>(null);
+  const meterRef = useRef<MeterState | null>(null);
 
-  useEffect(() => {
-    void Promise.all([fetchRules(), fetchSessions()])
-      .then(([rulesResult, sessionsResult]) => {
-        setRules(rulesResult);
-        setSessions(sessionsResult);
-      })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load app data'));
-  }, []);
-
-  const activeRule = useMemo(() => {
-    if (!diagnosis) {
-      return null;
+  function stopMeter() {
+    if (meterRef.current) {
+      cancelAnimationFrame(meterRef.current.frame);
+      void meterRef.current.context.close();
+      meterRef.current = null;
     }
-    return rules.find((rule) => rule.id === diagnosis.issue.id) ?? null;
-  }, [diagnosis, rules]);
+    setMicLevel(0);
+  }
+
+  async function startMeter(track: LocalAudioTrack) {
+    stopMeter();
+
+    const AudioContextClass = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextClass) {
+      return;
+    }
+
+    const context = new AudioContextClass();
+    await context.resume();
+
+    const source = context.createMediaStreamSource(new MediaStream([track.mediaStreamTrack]));
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 512;
+    source.connect(analyser);
+
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const tick = () => {
+      analyser.getByteTimeDomainData(data);
+      let sum = 0;
+      for (const value of data) {
+        const centered = (value - 128) / 128;
+        sum += centered * centered;
+      }
+      const rms = Math.sqrt(sum / data.length);
+      setMicLevel(Math.min(1, rms * 5));
+      const frame = requestAnimationFrame(tick);
+      if (meterRef.current) {
+        meterRef.current.frame = frame;
+      }
+    };
+
+    const frame = requestAnimationFrame(tick);
+    meterRef.current = { context, frame };
+  }
 
   async function startVoiceSession() {
     setError('');
     setStatus('Creating room');
+    setAgentJoined(false);
 
     try {
-      const created = await createSession(cookName);
+      const created = await createSession('Home Cook');
       const room = new Room({
         adaptiveStream: true,
         dynacast: true,
@@ -83,6 +99,10 @@ function App() {
         setStatus(state);
       });
 
+      room.on(RoomEvent.ParticipantConnected, () => {
+        setAgentJoined(true);
+      });
+
       room.on(RoomEvent.TrackSubscribed, (track) => {
         if (track.kind !== Track.Kind.Audio) {
           return;
@@ -90,227 +110,154 @@ function App() {
         const element = track.attach();
         element.autoplay = true;
         audioRef.current?.appendChild(element);
+        void element.play().catch(() => {
+          setError('Browser blocked audio playback. Click anywhere on the page, then try again.');
+        });
       });
 
       room.on(RoomEvent.TrackUnsubscribed, (track) => {
         track.detach().forEach((element) => element.remove());
       });
 
-      room.on(RoomEvent.TranscriptionReceived, (segments: any[], participant?: any) => {
-        for (const segment of segments) {
-          if (!segment.final || !segment.text) {
-            continue;
-          }
-          const key = segment.id ?? `${participant?.identity ?? 'unknown'}-${segment.text}`;
-          if (seenSegments.current.has(key)) {
-            continue;
-          }
-          seenSegments.current.add(key);
-
-          const role = participant?.identity === created.participant_identity ? 'user' : 'assistant';
-          const line: TranscriptLine = {
-            id: key,
-            role,
-            speaker: role === 'user' ? 'You' : 'Dish Doctor',
-            text: segment.text,
-          };
-          setTranscript((current) => [...current, line]);
-          void recordMessage(created.session_id, role, segment.text).catch(() => undefined);
-        }
-      });
-
       room.on(RoomEvent.Disconnected, () => {
         setConnectionState(ConnectionState.Disconnected);
         setMicEnabled(false);
+        setAgentJoined(false);
         setStatus('Disconnected');
+        stopMeter();
       });
 
-      roomRef.current = room;
-      setSession(created);
       await room.connect(created.livekit_url, created.token);
-      await room.localParticipant.setMicrophoneEnabled(true);
+
+      const audioTrack = await createLocalAudioTrack({
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      });
+
+      await room.localParticipant.publishTrack(audioTrack);
+      await startMeter(audioTrack);
+
+      roomRef.current = room;
+      localAudioTrackRef.current = audioTrack;
+      setSession(created);
       setMicEnabled(true);
+      setAgentJoined(room.remoteParticipants.size > 0);
       setStatus('Connected');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to start voice session');
+      roomRef.current?.disconnect();
+      roomRef.current = null;
+      localAudioTrackRef.current?.stop();
+      localAudioTrackRef.current = null;
+      stopMeter();
+      setSession(null);
+      setMicEnabled(false);
+      setConnectionState(ConnectionState.Disconnected);
       setStatus('Ready');
+      setError(err instanceof Error ? err.message : 'Unable to start voice session');
     }
   }
 
   async function stopVoiceSession() {
     setError('');
-    const currentSession = session;
+    const activeSession = session;
+
+    localAudioTrackRef.current?.stop();
+    localAudioTrackRef.current = null;
+    stopMeter();
+
     roomRef.current?.disconnect();
     roomRef.current = null;
+
     setSession(null);
     setMicEnabled(false);
+    setAgentJoined(false);
     setConnectionState(ConnectionState.Disconnected);
     setStatus('Disconnected');
 
-    if (currentSession) {
-      try {
-        await endSession(currentSession.session_id);
-        setSessions(await fetchSessions());
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unable to save session summary');
-      }
+    if (activeSession) {
+      await endSession(activeSession.session_id).catch(() => undefined);
     }
   }
 
   async function toggleMic() {
-    if (!roomRef.current) {
+    const track = localAudioTrackRef.current;
+    if (!track) {
       return;
     }
-    const next = !micEnabled;
-    await roomRef.current.localParticipant.setMicrophoneEnabled(next);
-    setMicEnabled(next);
-  }
 
-  async function runDiagnosis(issue: string) {
-    setError('');
-    try {
-      const result = session
-        ? await diagnoseSession(session.session_id, issue, dishStyle)
-        : await diagnose(issue, dishStyle);
-      setDiagnosis(result);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to diagnose dish');
+    if (micEnabled) {
+      await track.mute();
+      setMicEnabled(false);
+      setMicLevel(0);
+    } else {
+      await track.unmute();
+      setMicEnabled(true);
     }
   }
+
+  const connected = connectionState === ConnectionState.Connected;
 
   return (
     <main className="app-shell">
-      <section className="workspace">
-        <div className="topbar">
+      <section className="voice-card">
+        <header className="app-header">
+          <div className="brand-mark">
+            <ChefHat size={28} />
+          </div>
           <div>
-            <p className="eyebrow">Dish Doctor</p>
-            <h1>Cooking rescue tutor</h1>
+            <p>Dish Doctor</p>
+            <h1>Voice cooking tutor</h1>
           </div>
-          <div className="status-pill" data-state={connectionState}>
-            <span className="status-dot" />
-            {status}
-          </div>
-        </div>
+        </header>
 
-        <div className="control-band">
-          <label className="field">
-            <span>Cook</span>
-            <input value={cookName} onChange={(event) => setCookName(event.target.value)} />
-          </label>
-          <label className="field">
-            <span>Dish context</span>
-            <input value={dishStyle} onChange={(event) => setDishStyle(event.target.value)} />
-          </label>
-          <div className="button-row">
+        <section className="question-panel">
+          <span>{DRILL.title}</span>
+          <h2>{DRILL.question}</h2>
+        </section>
+
+        <section className="call-panel">
+          <div className="call-state">
+            <div className="state-item">
+              <Signal size={18} />
+              <span>{status}</span>
+            </div>
+            <div className="state-item">
+              <ChefHat size={18} />
+              <span>{agentJoined ? 'Tutor joined' : connected ? 'Tutor joining' : 'Tutor idle'}</span>
+            </div>
+          </div>
+
+          <div className="meter" aria-label="Microphone level">
+            <div style={{ transform: `scaleX(${micEnabled ? Math.max(micLevel, 0.02) : 0})` }} />
+          </div>
+
+          <div className="actions">
             {!session ? (
               <button className="primary-button" type="button" onClick={startVoiceSession}>
-                <PhoneCall size={18} />
-                Start
+                <PhoneCall size={19} />
+                Start call
               </button>
             ) : (
               <button className="danger-button" type="button" onClick={stopVoiceSession}>
-                <PhoneOff size={18} />
-                End
+                <PhoneOff size={19} />
+                End call
               </button>
             )}
-            <button className="icon-button" type="button" onClick={toggleMic} disabled={!session} title="Microphone">
-              {micEnabled ? <Mic size={19} /> : <MicOff size={19} />}
+            <button className="icon-button" type="button" onClick={toggleMic} disabled={!session}>
+              {micEnabled ? <Mic size={20} /> : <MicOff size={20} />}
             </button>
           </div>
-        </div>
+        </section>
+
+        <section className="answer-panel">
+          <h3>Good answer should mention</h3>
+          <p>{DRILL.expected}</p>
+        </section>
 
         {error ? <div className="error-box">{error}</div> : null}
-
-        <div className="main-grid">
-          <section className="tool-panel">
-            <div className="panel-heading">
-              <Stethoscope size={20} />
-              <h2>Diagnosis</h2>
-            </div>
-            <div className="quick-grid">
-              {QUICK_ISSUES.map((issue) => {
-                const Icon = issue.icon;
-                return (
-                  <button key={issue.id} type="button" onClick={() => void runDiagnosis(issue.id)}>
-                    <Icon size={18} />
-                    {issue.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {diagnosis ? (
-              <div className="diagnosis-result">
-                <div className="diagnosis-title">
-                  <span>{diagnosis.issue.title}</span>
-                  {activeRule ? <small>{activeRule.summary}</small> : null}
-                </div>
-                <div className="result-block">
-                  <h3>{diagnosis.primary_fix.label}</h3>
-                  <p>{diagnosis.primary_fix.action}</p>
-                </div>
-                <div className="result-block muted">
-                  <h3>Why</h3>
-                  <p>{diagnosis.primary_fix.why}</p>
-                </div>
-                <div className="result-split">
-                  <div>
-                    <h3>Ask</h3>
-                    <p>{diagnosis.diagnostic_questions[0]}</p>
-                  </div>
-                  <div>
-                    <h3>Avoid</h3>
-                    <p>{diagnosis.avoid[0]}</p>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="empty-state">
-                <RefreshCcw size={20} />
-                <span>No diagnosis selected</span>
-              </div>
-            )}
-          </section>
-
-          <section className="transcript-panel">
-            <div className="panel-heading">
-              <Mic size={20} />
-              <h2>Transcript</h2>
-            </div>
-            <div className="transcript-list">
-              {transcript.length === 0 ? (
-                <div className="empty-state compact">Waiting for speech</div>
-              ) : (
-                transcript.map((line) => (
-                  <div className={`transcript-line ${line.role}`} key={line.id}>
-                    <strong>{line.speaker}</strong>
-                    <span>{line.text}</span>
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
-        </div>
-
-        <section className="history-band">
-          <div className="panel-heading">
-            <RefreshCcw size={18} />
-            <h2>Recent Sessions</h2>
-          </div>
-          <div className="history-list">
-            {sessions.length === 0 ? (
-              <span className="history-empty">No saved sessions</span>
-            ) : (
-              sessions.slice(0, 5).map((item) => (
-                <article key={item.id} className="history-item">
-                  <span>{new Date(item.created_at).toLocaleString()}</span>
-                  <p>{item.summary ?? 'Session in progress'}</p>
-                </article>
-              ))
-            )}
-          </div>
-        </section>
       </section>
+
       <div ref={audioRef} className="audio-sink" />
     </main>
   );

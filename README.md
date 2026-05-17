@@ -54,7 +54,8 @@ npm run dev
 
 ```text
 React frontend
-  |  start session, quick diagnoses, transcript sync
+  |  start call, publish microphone, render remote tutor audio
+  |  show current food-theory drill and live mic activity
   v
 FastAPI backend
   |  LiveKit token with explicit agent dispatch
@@ -68,14 +69,14 @@ LiveKit room  <----  Dish Doctor LiveKit agent
                     structured cooking guidance
 ```
 
-The backend owns session management, token generation, SQLite persistence, and deterministic cooking logic. The LiveKit agent owns the real-time spoken tutoring experience. The frontend joins the room, publishes microphone audio, renders remote audio, shows transcript segments, and exposes quick diagnosis buttons for reliable demos.
+The backend owns session management, token generation, SQLite persistence, and deterministic cooking logic. The LiveKit agent owns the real-time spoken tutoring experience. The frontend is deliberately minimal: it joins the room, explicitly publishes microphone audio, renders remote tutor audio, shows the current drill, and displays a microphone meter so users can verify their voice is being captured.
 
 ## Key Decisions
 
 - **Structured rescue rules instead of pure prompting:** dish rescue advice comes from `backend/data/rescue_rules.json`. The LLM can speak naturally, but the actual fixes are predictable and testable.
 - **Explicit LiveKit agent dispatch:** the backend includes the `dish-doctor` agent in the room token, so each new session starts the correct worker.
-- **SQLite for the take-home:** local persistence keeps setup small while still allowing session history, transcripts, diagnoses, and summaries.
-- **Quick diagnosis buttons:** voice is primary, but buttons make the core product testable even if the browser or microphone setup is flaky.
+- **SQLite for the take-home:** local persistence keeps setup small while still allowing sessions, diagnoses, and summaries.
+- **Voice-led UI:** the screen focuses on one cooking question and call state. The tutor performs the interaction by voice, while the UI provides only the context and microphone feedback needed for confidence.
 - **OpenAI Realtime via LiveKit Agents:** this keeps the voice loop small and avoids hand-rolling speech-to-text, turn detection, and text-to-speech glue.
 
 ## Scaling To 10,000 Concurrent Sessions
@@ -90,4 +91,3 @@ PYTHONPATH=backend pytest backend/tests
 ```
 
 The included tests cover the deterministic rescue rule engine and public diagnosis API. End-to-end voice testing requires valid LiveKit and OpenAI credentials in `.env`.
-

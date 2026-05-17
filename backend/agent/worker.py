@@ -68,12 +68,12 @@ async def dish_doctor(ctx: agents.JobContext) -> None:
 
     await session.generate_reply(
         instructions=(
-            "Greet the user as Dish Doctor. Ask what dish needs rescuing or "
-            "what cooking theory they want to understand."
+            "Greet the user as Dish Doctor, then ask this exact drill question: "
+            "Your tomato sauce is salty enough, but it tastes flat and dull. "
+            "What would you try first, and why?"
         )
     )
 
 
 if __name__ == "__main__":
     agents.cli.run_app(server)
-
