@@ -18,6 +18,17 @@ Open the frontend at `http://localhost:5173`.
 
 The backend API is available at `http://localhost:8000`, including interactive docs at `http://localhost:8000/docs`.
 
+All secrets and runtime configuration are read from the root `.env` file. Use `.env.example` as the template.
+
+## How To Use
+
+1. Open the frontend.
+2. Press `Start call` to join the LiveKit room and start the realtime tutor.
+3. Use `Answer by voice` to answer the visible cooking drill.
+4. Press `Stop and check` when you finish speaking.
+5. Correct answers automatically advance to the next problem. Wrong answers stay on the same problem and show feedback so you can retry.
+6. Press `End call` only when you want to hang up the LiveKit session.
+
 ## Local Development
 
 Use three terminals from the repo root.
