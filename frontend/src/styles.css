@@ -61,7 +61,8 @@ button:disabled {
 }
 
 .app-header p,
-.question-panel span {
+.question-panel span,
+.answer-header span {
   margin: 0;
   color: #a64322;
   font-size: 0.78rem;
@@ -153,6 +154,7 @@ h1 {
 
 .primary-button,
 .danger-button,
+.secondary-button,
 .icon-button {
   min-height: 46px;
   display: inline-flex;
@@ -178,11 +180,80 @@ h1 {
   background: #b83b2d;
 }
 
+.secondary-button {
+  width: 100%;
+  border: 0;
+  background: #173d32;
+  color: #ffffff;
+}
+
 .icon-button {
   width: 50px;
   border: 1px solid #c9bead;
   background: #ffffff;
   color: #17211d;
+}
+
+.answer-panel {
+  display: grid;
+  gap: 13px;
+  padding: 18px;
+}
+
+.answer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.answer-header div {
+  display: grid;
+  gap: 4px;
+}
+
+.answer-header h3 {
+  color: #17211d;
+  font-size: 1.12rem;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.result-pill {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 850;
+}
+
+.result-pill.correct {
+  background: #dceee3;
+  color: #175c3d;
+}
+
+.result-pill.needs-work {
+  background: #f8e2dc;
+  color: #8e2f20;
+}
+
+.transcript,
+.feedback {
+  color: #445149;
+  line-height: 1.5;
+}
+
+.transcript {
+  min-height: 52px;
+  padding: 12px;
+  border: 1px solid #d6ccbb;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.transcript.has-text {
+  color: #17211d;
+  font-weight: 720;
 }
 
 .error-box {

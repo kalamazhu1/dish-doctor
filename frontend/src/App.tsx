@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ChefHat, Mic, MicOff, PhoneCall, PhoneOff, Signal } from 'lucide-react';
+import { AudioLines, ChefHat, ClipboardCheck, Mic, MicOff, PhoneCall, PhoneOff, Signal } from 'lucide-react';
 import {
   ConnectionState,
   createLocalAudioTrack,
@@ -8,8 +8,8 @@ import {
   RoomEvent,
   Track,
 } from 'livekit-client';
-import { createSession, endSession } from './api';
-import type { CreateSessionResponse } from './types';
+import { createSession, endSession, evaluateDrillAnswer, recordMessage } from './api';
+import type { CreateSessionResponse, DrillEvaluation } from './types';
 
 const DRILL = {
   title: 'Flavor Balance Drill',
@@ -22,6 +22,48 @@ type MeterState = {
   frame: number;
 };
 
+type SpeechRecognitionResultLike = {
+  isFinal: boolean;
+  0: {
+    transcript: string;
+  };
+};
+
+type SpeechRecognitionEventLike = {
+  resultIndex: number;
+  results: {
+    length: number;
+    [index: number]: SpeechRecognitionResultLike;
+  };
+};
+
+type SpeechRecognitionErrorLike = {
+  error: string;
+};
+
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorLike) => void) | null;
+  onend: (() => void) | null;
+};
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognition(): SpeechRecognitionConstructor | undefined {
+  const speechWindow = window as typeof window & {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+}
+
 function App() {
   const [session, setSession] = useState<CreateSessionResponse | null>(null);
   const [connectionState, setConnectionState] = useState<ConnectionState>(ConnectionState.Disconnected);
@@ -32,11 +74,21 @@ function App() {
   const [error, setError] = useState('');
   const [isStarting, setIsStarting] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
+  const [answerTranscript, setAnswerTranscript] = useState('');
+  const [interimTranscript, setInterimTranscript] = useState('');
+  const [evaluation, setEvaluation] = useState<DrillEvaluation | null>(null);
+  const [answerStatus, setAnswerStatus] = useState('Ready');
+  const [isListeningForAnswer, setIsListeningForAnswer] = useState(false);
+  const [isCheckingAnswer, setIsCheckingAnswer] = useState(false);
 
   const roomRef = useRef<Room | null>(null);
   const audioRef = useRef<HTMLDivElement | null>(null);
   const localAudioTrackRef = useRef<LocalAudioTrack | null>(null);
   const meterRef = useRef<MeterState | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const ignoreRecognitionEndRef = useRef(false);
+  const finalAnswerRef = useRef('');
+  const interimAnswerRef = useRef('');
 
   function stopMeter() {
     if (meterRef.current) {
@@ -81,6 +133,115 @@ function App() {
 
     const frame = requestAnimationFrame(tick);
     meterRef.current = { context, frame };
+  }
+
+  async function checkAnswer(answer: string) {
+    const trimmedAnswer = answer.trim();
+    if (!trimmedAnswer) {
+      setAnswerStatus('No answer heard');
+      return;
+    }
+
+    setIsCheckingAnswer(true);
+    setAnswerStatus('Checking');
+    setError('');
+
+    try {
+      const result = await evaluateDrillAnswer(trimmedAnswer);
+      setEvaluation(result);
+      setAnswerStatus(result.label);
+
+      if (session) {
+        void recordMessage(session.session_id, 'user', trimmedAnswer).catch(() => undefined);
+        void recordMessage(session.session_id, 'assistant', result.feedback).catch(() => undefined);
+      }
+    } catch (err) {
+      setAnswerStatus('Ready');
+      setError(err instanceof Error ? err.message : 'Unable to check answer');
+    } finally {
+      setIsCheckingAnswer(false);
+    }
+  }
+
+  function startAnswerCapture() {
+    if (isListeningForAnswer || isCheckingAnswer) {
+      return;
+    }
+
+    const Recognition = getSpeechRecognition();
+    if (!Recognition) {
+      setError('This browser does not support built-in speech recognition. Try Chrome for the answer-check button.');
+      return;
+    }
+
+    setError('');
+    setEvaluation(null);
+    setAnswerTranscript('');
+    setInterimTranscript('');
+    setAnswerStatus('Listening');
+    ignoreRecognitionEndRef.current = false;
+    finalAnswerRef.current = '';
+    interimAnswerRef.current = '';
+
+    const recognition = new Recognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onresult = (event) => {
+      let finalText = finalAnswerRef.current;
+      let interimText = '';
+
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        const transcript = result[0].transcript;
+        if (result.isFinal) {
+          finalText = `${finalText} ${transcript}`.trim();
+        } else {
+          interimText = `${interimText} ${transcript}`.trim();
+        }
+      }
+
+      finalAnswerRef.current = finalText;
+      interimAnswerRef.current = interimText;
+      setAnswerTranscript(finalText);
+      setInterimTranscript(interimText);
+    };
+
+    recognition.onerror = (event) => {
+      if (ignoreRecognitionEndRef.current || event.error === 'aborted') {
+        return;
+      }
+      setIsListeningForAnswer(false);
+      setAnswerStatus('Ready');
+      setError(`Speech recognition error: ${event.error}`);
+    };
+
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setIsListeningForAnswer(false);
+      if (ignoreRecognitionEndRef.current) {
+        ignoreRecognitionEndRef.current = false;
+        return;
+      }
+      const capturedAnswer = (finalAnswerRef.current || interimAnswerRef.current).trim();
+      void checkAnswer(capturedAnswer);
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setIsListeningForAnswer(true);
+    } catch (err) {
+      recognitionRef.current = null;
+      setAnswerStatus('Ready');
+      setError(err instanceof Error ? err.message : 'Unable to start speech recognition');
+    }
+  }
+
+  function stopAnswerCapture() {
+    recognitionRef.current?.stop();
   }
 
   async function startVoiceSession() {
@@ -184,6 +345,12 @@ function App() {
     const activeRoom = roomRef.current;
     const activeTrack = localAudioTrackRef.current;
 
+    if (recognitionRef.current) {
+      ignoreRecognitionEndRef.current = true;
+      recognitionRef.current.abort();
+    }
+    recognitionRef.current = null;
+    setIsListeningForAnswer(false);
     localAudioTrackRef.current = null;
     roomRef.current = null;
     stopMeter();
@@ -228,6 +395,13 @@ function App() {
   }
 
   const connected = connectionState === ConnectionState.Connected;
+  const transcriptDisplay = answerTranscript || interimTranscript || 'No answer captured yet.';
+  const answerButtonLabel = isListeningForAnswer
+    ? 'Stop and check'
+    : isCheckingAnswer
+      ? 'Checking'
+      : 'Answer by voice';
+  const resultClassName = evaluation?.correct ? 'result-pill correct' : 'result-pill needs-work';
 
   return (
     <main className="app-shell">
@@ -279,6 +453,32 @@ function App() {
               {micEnabled ? <Mic size={20} /> : <MicOff size={20} />}
             </button>
           </div>
+        </section>
+
+        <section className="answer-panel">
+          <div className="answer-header">
+            <div>
+              <span>Answer check</span>
+              <h3>{answerStatus}</h3>
+            </div>
+            {evaluation ? <span className={resultClassName}>{evaluation.correct ? 'Right' : 'Needs work'}</span> : null}
+          </div>
+
+          <p className={answerTranscript || interimTranscript ? 'transcript has-text' : 'transcript'}>
+            {transcriptDisplay}
+          </p>
+
+          {evaluation ? <p className="feedback">{evaluation.feedback}</p> : null}
+
+          <button
+            className="secondary-button"
+            type="button"
+            onClick={isListeningForAnswer ? stopAnswerCapture : startAnswerCapture}
+            disabled={isCheckingAnswer}
+          >
+            {isListeningForAnswer ? <ClipboardCheck size={19} /> : <AudioLines size={19} />}
+            {answerButtonLabel}
+          </button>
         </section>
 
         {error ? <div className="error-box">{error}</div> : null}

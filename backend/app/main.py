@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from app import db
 from app.config import get_settings
+from app.drills import evaluate_flavor_balance_answer
 from app.livekit_tokens import create_room_token
 from app.rescue_rules import list_issue_summaries, recommend
 
@@ -61,6 +62,19 @@ class DiagnoseRequest(BaseModel):
     dish_style: str = Field(default="", max_length=160)
 
 
+class DrillEvaluateRequest(BaseModel):
+    answer: str = Field(min_length=1, max_length=1200)
+
+
+class DrillEvaluateResponse(BaseModel):
+    correct: bool
+    label: str
+    feedback: str
+    matched_concepts: list[str]
+    distractor_concepts: list[str]
+    target_concepts: list[str]
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     return {
@@ -89,6 +103,11 @@ def diagnose_without_session(request: DiagnoseRequest) -> dict[str, Any]:
         return recommend(request.issue, request.dish_style or None)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/drills/flavor-balance/evaluate", response_model=DrillEvaluateResponse)
+def evaluate_flavor_balance_drill(request: DrillEvaluateRequest) -> dict[str, Any]:
+    return evaluate_flavor_balance_answer(request.answer)
 
 
 @app.post("/api/sessions", response_model=CreateSessionResponse)

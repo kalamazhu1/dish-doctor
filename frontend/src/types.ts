@@ -48,10 +48,18 @@ export type SessionSummary = {
   summary: string | null;
 };
 
+export type DrillEvaluation = {
+  correct: boolean;
+  label: string;
+  feedback: string;
+  matched_concepts: string[];
+  distractor_concepts: string[];
+  target_concepts: string[];
+};
+
 export type TranscriptLine = {
   id: string;
   speaker: string;
   role: 'user' | 'assistant';
   text: string;
 };
-

@@ -1,4 +1,4 @@
-import type { CreateSessionResponse, Diagnosis, RuleSummary, SessionSummary } from './types';
+import type { CreateSessionResponse, Diagnosis, DrillEvaluation, RuleSummary, SessionSummary } from './types';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
 
@@ -37,6 +37,13 @@ export function diagnose(issue: string, dishStyle: string): Promise<Diagnosis> {
   });
 }
 
+export function evaluateDrillAnswer(answer: string): Promise<DrillEvaluation> {
+  return request<DrillEvaluation>('/api/drills/flavor-balance/evaluate', {
+    method: 'POST',
+    body: JSON.stringify({ answer }),
+  });
+}
+
 export function diagnoseSession(
   sessionId: string,
   issue: string,
@@ -68,4 +75,3 @@ export function endSession(sessionId: string): Promise<SessionSummary> {
 export function fetchSessions(): Promise<SessionSummary[]> {
   return request<SessionSummary[]>('/api/sessions');
 }
-
