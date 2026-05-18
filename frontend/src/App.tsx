@@ -15,7 +15,6 @@ const DRILL = {
   title: 'Flavor Balance Drill',
   question:
     'Your tomato sauce is salty enough, but it tastes flat and dull. What would you try first, and why?',
-  expected: 'A small amount of acid, such as lemon juice or vinegar, because acid adds brightness.',
 };
 
 type MeterState = {
@@ -31,6 +30,8 @@ function App() {
   const [agentJoined, setAgentJoined] = useState(false);
   const [status, setStatus] = useState('Ready');
   const [error, setError] = useState('');
+  const [isStarting, setIsStarting] = useState(false);
+  const [isEnding, setIsEnding] = useState(false);
 
   const roomRef = useRef<Room | null>(null);
   const audioRef = useRef<HTMLDivElement | null>(null);
@@ -83,9 +84,14 @@ function App() {
   }
 
   async function startVoiceSession() {
+    if (isStarting || session) {
+      return;
+    }
+
     setError('');
     setStatus('Creating room');
     setAgentJoined(false);
+    setIsStarting(true);
 
     try {
       const created = await createSession('Home Cook');
@@ -93,6 +99,7 @@ function App() {
         adaptiveStream: true,
         dynacast: true,
       });
+      roomRef.current = room;
 
       room.on(RoomEvent.ConnectionStateChanged, (state) => {
         setConnectionState(state);
@@ -101,6 +108,10 @@ function App() {
 
       room.on(RoomEvent.ParticipantConnected, () => {
         setAgentJoined(true);
+      });
+
+      room.on(RoomEvent.ParticipantDisconnected, () => {
+        setAgentJoined(room.remoteParticipants.size > 0);
       });
 
       room.on(RoomEvent.TrackSubscribed, (track) => {
@@ -128,6 +139,7 @@ function App() {
       });
 
       await room.connect(created.livekit_url, created.token);
+      setStatus('Starting microphone');
 
       const audioTrack = await createLocalAudioTrack({
         echoCancellation: true,
@@ -138,7 +150,6 @@ function App() {
       await room.localParticipant.publishTrack(audioTrack);
       await startMeter(audioTrack);
 
-      roomRef.current = room;
       localAudioTrackRef.current = audioTrack;
       setSession(created);
       setMicEnabled(true);
@@ -155,29 +166,49 @@ function App() {
       setConnectionState(ConnectionState.Disconnected);
       setStatus('Ready');
       setError(err instanceof Error ? err.message : 'Unable to start voice session');
+    } finally {
+      setIsStarting(false);
     }
   }
 
-  async function stopVoiceSession() {
+  function stopVoiceSession() {
+    if (isEnding) {
+      return;
+    }
+
     setError('');
+    setIsEnding(true);
+    setStatus('Disconnecting');
+
     const activeSession = session;
+    const activeRoom = roomRef.current;
+    const activeTrack = localAudioTrackRef.current;
 
-    localAudioTrackRef.current?.stop();
     localAudioTrackRef.current = null;
-    stopMeter();
-
-    roomRef.current?.disconnect();
     roomRef.current = null;
+    stopMeter();
 
     setSession(null);
     setMicEnabled(false);
     setAgentJoined(false);
     setConnectionState(ConnectionState.Disconnected);
-    setStatus('Disconnected');
+    setStatus('Ready');
+
+    if (activeTrack && activeRoom) {
+      void activeRoom.localParticipant.unpublishTrack(activeTrack, true).catch(() => {
+        activeTrack.stop();
+      });
+    } else {
+      activeTrack?.stop();
+    }
+
+    void activeRoom?.disconnect();
 
     if (activeSession) {
-      await endSession(activeSession.session_id).catch(() => undefined);
+      void endSession(activeSession.session_id).catch(() => undefined);
     }
+
+    setIsEnding(false);
   }
 
   async function toggleMic() {
@@ -234,25 +265,20 @@ function App() {
 
           <div className="actions">
             {!session ? (
-              <button className="primary-button" type="button" onClick={startVoiceSession}>
+              <button className="primary-button" type="button" onClick={startVoiceSession} disabled={isStarting || isEnding}>
                 <PhoneCall size={19} />
-                Start call
+                {isStarting ? 'Starting' : 'Start call'}
               </button>
             ) : (
-              <button className="danger-button" type="button" onClick={stopVoiceSession}>
+              <button className="danger-button" type="button" onClick={stopVoiceSession} disabled={isEnding}>
                 <PhoneOff size={19} />
-                End call
+                {isEnding ? 'Ending' : 'End call'}
               </button>
             )}
-            <button className="icon-button" type="button" onClick={toggleMic} disabled={!session}>
+            <button className="icon-button" type="button" onClick={toggleMic} disabled={!session || isEnding}>
               {micEnabled ? <Mic size={20} /> : <MicOff size={20} />}
             </button>
           </div>
-        </section>
-
-        <section className="answer-panel">
-          <h3>Good answer should mention</h3>
-          <p>{DRILL.expected}</p>
         </section>
 
         {error ? <div className="error-box">{error}</div> : null}
@@ -264,4 +290,3 @@ function App() {
 }
 
 export default App;
-

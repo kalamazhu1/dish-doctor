@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import certifi
 from dotenv import load_dotenv
 from livekit import agents
 from livekit.agents import Agent, AgentServer, AgentSession, RunContext, function_tool
@@ -15,6 +16,9 @@ from app.rescue_rules import list_issue_summaries, recommend
 
 load_dotenv(Path.cwd() / ".env", override=False)
 load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=False)
+
+os.environ.setdefault("SSL_CERT_FILE", certifi.where())
+os.environ.setdefault("REQUESTS_CA_BUNDLE", certifi.where())
 
 
 class DishDoctorAgent(Agent):
@@ -66,13 +70,7 @@ async def dish_doctor(ctx: agents.JobContext) -> None:
         agent=DishDoctorAgent(),
     )
 
-    await session.generate_reply(
-        instructions=(
-            "Greet the user as Dish Doctor, then ask this exact drill question: "
-            "Your tomato sauce is salty enough, but it tastes flat and dull. "
-            "What would you try first, and why?"
-        )
-    )
+    await session.generate_reply(instructions="Greet the user briefly, then ask the default drill question.")
 
 
 if __name__ == "__main__":

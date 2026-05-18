@@ -91,3 +91,8 @@ PYTHONPATH=backend pytest backend/tests
 ```
 
 The included tests cover the deterministic rescue rule engine and public diagnosis API. End-to-end voice testing requires valid LiveKit and OpenAI credentials in `.env`.
+
+## Troubleshooting
+
+- If the mic bar moves but the tutor never responds, check that `OPENAI_API_KEY` in `.env` is a valid key for the OpenAI Realtime API, then restart the agent process.
+- If the page says LiveKit is not configured, confirm `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` are set in the root `.env`.
