@@ -4,6 +4,12 @@ export type RuleSummary = {
   summary: string;
 };
 
+export type Drill = {
+  id: string;
+  title: string;
+  question: string;
+};
+
 export type CreateSessionResponse = {
   session_id: string;
   room_name: string;
@@ -49,6 +55,7 @@ export type SessionSummary = {
 };
 
 export type DrillEvaluation = {
+  drill_id: string;
   correct: boolean;
   label: string;
   feedback: string;

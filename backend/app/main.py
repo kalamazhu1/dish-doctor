@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 from app import db
 from app.config import get_settings
-from app.drills import evaluate_flavor_balance_answer
+from app.drills import evaluate_drill_answer, list_drills
 from app.livekit_tokens import create_room_token
 from app.rescue_rules import list_issue_summaries, recommend
 
@@ -62,11 +62,18 @@ class DiagnoseRequest(BaseModel):
     dish_style: str = Field(default="", max_length=160)
 
 
+class DrillSummary(BaseModel):
+    id: str
+    title: str
+    question: str
+
+
 class DrillEvaluateRequest(BaseModel):
     answer: str = Field(min_length=1, max_length=1200)
 
 
 class DrillEvaluateResponse(BaseModel):
+    drill_id: str
     correct: bool
     label: str
     feedback: str
@@ -105,9 +112,17 @@ def diagnose_without_session(request: DiagnoseRequest) -> dict[str, Any]:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@app.post("/api/drills/flavor-balance/evaluate", response_model=DrillEvaluateResponse)
-def evaluate_flavor_balance_drill(request: DrillEvaluateRequest) -> dict[str, Any]:
-    return evaluate_flavor_balance_answer(request.answer)
+@app.get("/api/drills", response_model=list[DrillSummary])
+def drills() -> list[dict[str, str]]:
+    return list_drills()
+
+
+@app.post("/api/drills/{drill_id}/evaluate", response_model=DrillEvaluateResponse)
+def evaluate_drill(drill_id: str, request: DrillEvaluateRequest) -> dict[str, Any]:
+    try:
+        return evaluate_drill_answer(drill_id, request.answer)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.post("/api/sessions", response_model=CreateSessionResponse)

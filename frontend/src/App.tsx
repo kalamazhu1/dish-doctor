@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AudioLines, ChefHat, ClipboardCheck, Mic, MicOff, PhoneCall, PhoneOff, Signal } from 'lucide-react';
 import {
   ConnectionState,
@@ -8,14 +8,16 @@ import {
   RoomEvent,
   Track,
 } from 'livekit-client';
-import { createSession, endSession, evaluateDrillAnswer, recordMessage } from './api';
-import type { CreateSessionResponse, DrillEvaluation } from './types';
+import { createSession, endSession, evaluateDrillAnswer, fetchDrills, recordMessage } from './api';
+import type { CreateSessionResponse, Drill, DrillEvaluation } from './types';
 
-const DRILL = {
-  title: 'Flavor Balance Drill',
-  question:
-    'Your tomato sauce is salty enough, but it tastes flat and dull. What would you try first, and why?',
-};
+const FALLBACK_DRILLS: Drill[] = [
+  {
+    id: 'flavor-balance',
+    title: 'Flavor Balance Drill',
+    question: 'Your tomato sauce is salty enough, but it tastes flat and dull. What would you try first, and why?',
+  },
+];
 
 type MeterState = {
   context: AudioContext;
@@ -80,6 +82,9 @@ function App() {
   const [answerStatus, setAnswerStatus] = useState('Ready');
   const [isListeningForAnswer, setIsListeningForAnswer] = useState(false);
   const [isCheckingAnswer, setIsCheckingAnswer] = useState(false);
+  const [isAdvancing, setIsAdvancing] = useState(false);
+  const [drills, setDrills] = useState<Drill[]>(FALLBACK_DRILLS);
+  const [currentDrillIndex, setCurrentDrillIndex] = useState(0);
 
   const roomRef = useRef<Room | null>(null);
   const audioRef = useRef<HTMLDivElement | null>(null);
@@ -87,8 +92,29 @@ function App() {
   const meterRef = useRef<MeterState | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const ignoreRecognitionEndRef = useRef(false);
+  const advanceTimerRef = useRef<number | null>(null);
   const finalAnswerRef = useRef('');
   const interimAnswerRef = useRef('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    void fetchDrills()
+      .then((loadedDrills) => {
+        if (!cancelled && loadedDrills.length > 0) {
+          setDrills(loadedDrills);
+          setCurrentDrillIndex(0);
+        }
+      })
+      .catch(() => undefined);
+
+    return () => {
+      cancelled = true;
+      if (advanceTimerRef.current !== null) {
+        window.clearTimeout(advanceTimerRef.current);
+      }
+    };
+  }, []);
 
   function stopMeter() {
     if (meterRef.current) {
@@ -135,6 +161,29 @@ function App() {
     meterRef.current = { context, frame };
   }
 
+  function clearAdvanceTimer() {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }
+
+  function resetAnswerState(statusText = 'Ready') {
+    clearAdvanceTimer();
+    setAnswerTranscript('');
+    setInterimTranscript('');
+    setEvaluation(null);
+    setAnswerStatus(statusText);
+    setIsAdvancing(false);
+    finalAnswerRef.current = '';
+    interimAnswerRef.current = '';
+  }
+
+  function advanceToNextDrill() {
+    setCurrentDrillIndex((index) => (index + 1) % drills.length);
+    resetAnswerState('Ready');
+  }
+
   async function checkAnswer(answer: string) {
     const trimmedAnswer = answer.trim();
     if (!trimmedAnswer) {
@@ -147,13 +196,22 @@ function App() {
     setError('');
 
     try {
-      const result = await evaluateDrillAnswer(trimmedAnswer);
+      const currentDrill = drills[currentDrillIndex] ?? FALLBACK_DRILLS[0];
+      const result = await evaluateDrillAnswer(currentDrill.id, trimmedAnswer);
       setEvaluation(result);
-      setAnswerStatus(result.label);
+      setAnswerStatus(result.correct ? 'Correct - next problem' : result.label);
 
       if (session) {
         void recordMessage(session.session_id, 'user', trimmedAnswer).catch(() => undefined);
         void recordMessage(session.session_id, 'assistant', result.feedback).catch(() => undefined);
+      }
+
+      if (result.correct) {
+        setIsAdvancing(true);
+        clearAdvanceTimer();
+        advanceTimerRef.current = window.setTimeout(() => {
+          advanceToNextDrill();
+        }, 1700);
       }
     } catch (err) {
       setAnswerStatus('Ready');
@@ -164,10 +222,11 @@ function App() {
   }
 
   function startAnswerCapture() {
-    if (isListeningForAnswer || isCheckingAnswer) {
+    if (isListeningForAnswer || isCheckingAnswer || isAdvancing) {
       return;
     }
 
+    clearAdvanceTimer();
     const Recognition = getSpeechRecognition();
     if (!Recognition) {
       setError('This browser does not support built-in speech recognition. Try Chrome for the answer-check button.');
@@ -395,12 +454,16 @@ function App() {
   }
 
   const connected = connectionState === ConnectionState.Connected;
+  const currentDrill = drills[currentDrillIndex] ?? FALLBACK_DRILLS[0];
+  const progressLabel = `Problem ${currentDrillIndex + 1} of ${drills.length}`;
   const transcriptDisplay = answerTranscript || interimTranscript || 'No answer captured yet.';
   const answerButtonLabel = isListeningForAnswer
     ? 'Stop and check'
     : isCheckingAnswer
       ? 'Checking'
-      : 'Answer by voice';
+      : isAdvancing
+        ? 'Next problem'
+        : 'Answer by voice';
   const resultClassName = evaluation?.correct ? 'result-pill correct' : 'result-pill needs-work';
 
   return (
@@ -417,8 +480,8 @@ function App() {
         </header>
 
         <section className="question-panel">
-          <span>{DRILL.title}</span>
-          <h2>{DRILL.question}</h2>
+          <span>{currentDrill.title} / {progressLabel}</span>
+          <h2>{currentDrill.question}</h2>
         </section>
 
         <section className="call-panel">
@@ -474,7 +537,7 @@ function App() {
             className="secondary-button"
             type="button"
             onClick={isListeningForAnswer ? stopAnswerCapture : startAnswerCapture}
-            disabled={isCheckingAnswer}
+            disabled={isCheckingAnswer || isAdvancing}
           >
             {isListeningForAnswer ? <ClipboardCheck size={19} /> : <AudioLines size={19} />}
             {answerButtonLabel}

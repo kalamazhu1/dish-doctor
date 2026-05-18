@@ -1,4 +1,4 @@
-import type { CreateSessionResponse, Diagnosis, DrillEvaluation, RuleSummary, SessionSummary } from './types';
+import type { CreateSessionResponse, Diagnosis, Drill, DrillEvaluation, RuleSummary, SessionSummary } from './types';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000';
 
@@ -23,6 +23,10 @@ export function fetchRules(): Promise<RuleSummary[]> {
   return request<RuleSummary[]>('/api/rules');
 }
 
+export function fetchDrills(): Promise<Drill[]> {
+  return request<Drill[]>('/api/drills');
+}
+
 export function createSession(cookName: string): Promise<CreateSessionResponse> {
   return request<CreateSessionResponse>('/api/sessions', {
     method: 'POST',
@@ -37,8 +41,8 @@ export function diagnose(issue: string, dishStyle: string): Promise<Diagnosis> {
   });
 }
 
-export function evaluateDrillAnswer(answer: string): Promise<DrillEvaluation> {
-  return request<DrillEvaluation>('/api/drills/flavor-balance/evaluate', {
+export function evaluateDrillAnswer(drillId: string, answer: string): Promise<DrillEvaluation> {
+  return request<DrillEvaluation>(`/api/drills/${drillId}/evaluate`, {
     method: 'POST',
     body: JSON.stringify({ answer }),
   });

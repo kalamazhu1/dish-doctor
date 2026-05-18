@@ -71,7 +71,7 @@ LiveKit room  <----  Dish Doctor LiveKit agent
 
 The backend owns session management, token generation, SQLite persistence, and deterministic cooking logic. The LiveKit agent owns the real-time spoken tutoring experience. The frontend is deliberately minimal: it joins the room, explicitly publishes microphone audio, renders remote tutor audio, shows the current drill, and displays a microphone meter so users can verify their voice is being captured.
 
-The drill also has a deterministic answer check. The user can answer by voice in the browser, the frontend transcribes that short answer with the browser speech recognition API, and the backend evaluates the transcript against the expected cooking concept. This is separate from the LiveKit realtime tutor: `End call` only hangs up the room.
+The drill flow also has a deterministic answer check. The user can answer by voice in the browser, the frontend transcribes that short answer with the browser speech recognition API, and the backend evaluates the transcript against the expected cooking concept. Correct answers advance to the next cooking problem; wrong answers keep the same problem active with targeted feedback for another try. This is separate from the LiveKit realtime tutor: `End call` only hangs up the room.
 
 ## Key Decisions
 
@@ -79,7 +79,7 @@ The drill also has a deterministic answer check. The user can answer by voice in
 - **Explicit LiveKit agent dispatch:** the backend includes the `dish-doctor` agent in the room token, so each new session starts the correct worker.
 - **SQLite for the take-home:** local persistence keeps setup small while still allowing sessions, diagnoses, and summaries.
 - **Voice-led UI:** the screen focuses on one cooking question and call state. The tutor performs the interaction by voice, while the UI provides only the context and microphone feedback needed for confidence.
-- **Explicit answer check for demos:** LiveKit realtime audio should be processed continuously by the agent, but the drill includes a separate voice answer checker so the core tutoring loop is deterministic and easy to verify.
+- **Explicit answer check for demos:** LiveKit realtime audio should be processed continuously by the agent, but the drill includes a separate voice answer checker so the core tutoring loop is deterministic and easy to verify. The drill deck is backend-owned so new food-theory problems can be added without changing UI logic.
 - **OpenAI Realtime via LiveKit Agents:** this keeps the voice loop small and avoids hand-rolling speech-to-text, turn detection, and text-to-speech glue.
 
 ## Scaling To 10,000 Concurrent Sessions
